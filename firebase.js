@@ -149,7 +149,7 @@ onAuthStateChanged(auth, async (user) => {
   }
   try {
     const member = await getDocFromServer(
-      doc(db, "dadWalletMembers", user.uid),
+      doc(db, "walletMembers", user.uid),
     );
     if (!member.exists()) throw Error("Missing membership");
     await getDocFromServer(doc(gifts, "car"));

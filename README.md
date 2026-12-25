@@ -40,8 +40,8 @@ Sign-in and wallet membership are required before the UI loads. The static files
 This site uses the existing mom-wallet-b3a44 project with a named Firebase app and separate data. Both sites share a GitHub Pages origin. Only publish trusted code on this origin.
 
 1. In Authentication, keep your existing user and add Dad with email/password.
-2. In Firestore Rules, merge the Dad rules in firestore.rules with the existing rules. This file includes the original Mom rules too. Preserve any additional project rules. Deploying Pages does not deploy rules.
-3. In Firestore Data create dadWalletMembers. Add one document per authorized user with their Authentication UID as the document ID and member (boolean) set to true. Only add your own and Dad's UIDs. Membership is based on document existence. Delete a document to revoke access.
+2. Publish the shared firestore.rules from either repository in Firebase. Keep any unrelated rules. GitHub Pages does not deploy Firestore rules.
+3. Create one walletMembers document per authorized Authentication UID, using the UID as the document ID. Set member to true. Document existence grants read and write access to both wallets. Delete it to revoke access. Accounts listed only in dadWalletMembers need a walletMembers document to join.
 4. Open Scrapbook and sign in. Confirm Dad can see a test memory on his device. Redemptions use dadWalletGifts. Memories and photos use dadWalletMemories.
 
 Never publish passwords, backups or admin keys.
