@@ -107,6 +107,7 @@ async function logout() {
     $("switchUser").hidden = false;
   }
 }
+$("retry").onclick = () => location.reload();
 $("switchUser").onclick = logout;
 function loadScript(name) {
   return new Promise((resolve, reject) => {
@@ -137,30 +138,54 @@ onAuthStateChanged(auth, async (user) => {
     $("loginError").textContent = "";
     return;
   }
-  $("loginError").textContent = "Checking access?";
-  function failed() {
+  $("loginError").textContent = "Checking access...";
+  let stage = "walletMembers";
+  function failed(error, source = stage) {
     if (token !== generation) return;
     ++generation;
     stop();
     lock();
-    $("loginError").textContent =
-      "This account cannot open this wallet. Check your connection or switch accounts.";
+
+    const code = error?.code;
+    let message;
+    if (code === "missing-member") {
+      message =
+        "Your signed-in account is missing from walletMembers. Check the account or ask the owner to add your Firebase UID.";
+    } else if (code === "permission-denied" && source === "dadWalletGifts") {
+      message =
+        "Membership confirmed. Firestore denied access to dadWalletGifts. Check that the shared rules are published.";
+    } else if (code === "permission-denied") {
+      message =
+        "Firestore denied access to " + source + ". Check the published rules.";
+    } else if (code === "unavailable" || code === "deadline-exceeded") {
+      message = "Could not reach Firestore. Check your connection and retry.";
+    } else {
+      message =
+        "Could not load " +
+        source +
+        (code ? " (" + code + ")" : "") +
+        ". Please retry.";
+    }
+    $("loginError").textContent = message;
+    $("retry").hidden = false;
+
     $("switchUser").hidden = false;
   }
   try {
-    const member = await getDocFromServer(
-      doc(db, "walletMembers", user.uid),
-    );
-    if (!member.exists()) throw Error("Missing membership");
+    const member = await getDocFromServer(doc(db, "walletMembers", user.uid));
+    if (!member.exists()) return failed({ code: "missing-member" });
+    stage = "dadWalletGifts";
     await getDocFromServer(doc(gifts, "car"));
     if (token !== generation) return;
 
     panel.append($("views").content.cloneNode(true));
     $("logout").onclick = $("walletLogout").onclick = logout;
     for (const script of ["coupons", "art", "wallet"]) {
+      stage = script + ".js";
       await loadScript(script);
       if (token !== generation) return;
     }
+    stage = "dadWalletGifts";
     const local = Object.entries(used).filter(
       ([id, date]) => date && COUPONS.some((c) => c.id === id),
     );
@@ -186,9 +211,9 @@ onAuthStateChanged(auth, async (user) => {
     const unwatch = onSnapshot(
       member.ref,
       (snapshot) => {
-        if (!snapshot.exists()) failed();
+        if (!snapshot.exists()) failed({ code: "missing-member" });
       },
-      failed,
+      (error) => failed(error, "walletMembers"),
     );
     const unsubscribe = onSnapshot(
       gifts,
@@ -214,7 +239,7 @@ onAuthStateChanged(auth, async (user) => {
               panel.hidden = false;
               if (!$("album").hidden) $("album").querySelector("h1").focus();
             })
-            .catch(failed);
+            .catch((error) => failed(error, "book.js"));
         }
       },
       failed,
@@ -223,7 +248,7 @@ onAuthStateChanged(auth, async (user) => {
       unwatch();
       unsubscribe();
     };
-  } catch {
-    failed();
+  } catch (error) {
+    failed(error);
   }
 });

@@ -8,7 +8,7 @@
     <title>Dad’s Wallet</title>
     <link rel="stylesheet" href="./styles.css?v=8" />
     <link rel="stylesheet" href="./book.css?v=8" />
-    <script type="module" src="./firebase.js?v=9"></script>
+    <script type="module" src="./firebase.js?v=10"></script>
   </head>
   <body>
     <main id="login" class="book">
@@ -27,6 +27,7 @@
         <button class="primary" id="submitLogin" disabled>Sign in</button>
       </form>
       <p id="loginError" role="status">Connecting…</p>
+      <button id="retry" hidden>Retry</button>
       <button id="switchUser" hidden>Switch account</button>
       <noscript>Enable JavaScript to sign in.</noscript>
     </main>
